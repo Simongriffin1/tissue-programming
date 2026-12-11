@@ -1,0 +1,132 @@
+{
+  "memory_window": {
+    "G_gj_nS": [
+      0.05,
+      0.1,
+      0.2,
+      0.35,
+      0.5,
+      0.75,
+      1.0,
+      1.5,
+      2.0
+    ],
+    "fast_circuit_only": [
+      [
+        0.9192361111111111,
+        0.026742904379868353
+      ],
+      [
+        0.8824305555555556,
+        0.05054571345487717
+      ],
+      [
+        0.7919675925925925,
+        0.08221009657314927
+      ],
+      [
+        0.7256018518518519,
+        0.09479183342363118
+      ],
+      [
+        0.683773148148148,
+        0.10705363343316016
+      ],
+      [
+        0.6694907407407408,
+        0.11024196132926387
+      ],
+      [
+        0.6520370370370371,
+        0.10844375505751326
+      ],
+      [
+        0.6354861111111111,
+        0.11229402869775774
+      ],
+      [
+        0.6291435185185185,
+        0.11684185250621906
+      ]
+    ],
+    "with_expression_feedback": [
+      [
+        1.0,
+        0.0
+      ],
+      [
+        0.9999768518518518,
+        0.00015869570834260987
+      ],
+      [
+        0.997037037037037,
+        0.004876738548986557
+      ],
+      [
+        0.9640509259259259,
+        0.0469438908488799
+      ],
+      [
+        0.8284722222222222,
+        0.12123074812160262
+      ],
+      [
+        0.6486574074074074,
+        0.15640606746209518
+      ],
+      [
+        0.5593981481481481,
+        0.15676037359320413
+      ],
+      [
+        0.4771759259259259,
+        0.12107010823354274
+      ],
+      [
+        0.4664814814814815,
+        0.12211576452338296
+      ]
+    ],
+    "note": "fraction of cells whose state after 60 s matches the initial pattern; mean, sd over 48 patterns"
+  },
+  "multistability": {
+    "n_initial_conditions": 256,
+    "n_settled_patterns_unchanged_30s_to_330s": 213,
+    "n_distinct_final_patterns": 256,
+    "depolarized_fraction_range": [
+      0.1511111111111111,
+      0.6277777777777778
+    ],
+    "n_uniform_polarized": 0,
+    "n_uniform_depolarized": 0,
+    "mean_cells_changed_from_initial_condition": 4.03125,
+    "depolarized_domains_per_pattern_range": [
+      1,
+      21
+    ]
+  },
+  "smallest_stable_square_domain": {
+    "1": 0,
+    "2": 4,
+    "3": 9,
+    "4": 16
+  },
+  "anatomical_states": {
+    "one head": {
+      "readout_after_300s": "one head",
+      "cells_changed": 0
+    },
+    "two heads": {
+      "readout_after_300s": "two heads",
+      "cells_changed": 0
+    },
+    "no head": {
+      "readout_after_300s": "no head",
+      "cells_changed": 0
+    },
+    "reversed": {
+      "readout_after_300s": "reversed",
+      "cells_changed": 0
+    }
+  }
+}

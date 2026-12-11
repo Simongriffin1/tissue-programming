@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programming a tissue: the write-up &middot; Programming a tissue</title>
+<meta name="description" content="The full project page: the idea, what I built, what each act found, what it means for programming regeneration, and what is wrong with the model.">
+<link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'&gt;&lt;rect width='16' height='16' rx='3' fill='%232370cd'/&gt;&lt;circle cx='8' cy='8' r='3.4' fill='%23ec4647'/&gt;&lt;/svg&gt;">
+<style>
+:root{--bg:#fbfaf7;--panel:#fff;--ink:#191919;--ink2:#5f5f5f;--ink3:#8a8577;--line:#e6e3dc;
+ --blue:#257de0;--orange:#f47230;--aqua:#00b894;--pol:#2370cd;--dep:#ec4647;--rule:#d9d5cb}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:62px}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+ -webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+nav{position:sticky;top:0;z-index:50;background:rgba(251,250,247,.93);backdrop-filter:blur(8px);
+ border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;height:54px;overflow-x:auto}
+nav b{font-size:14.5px;white-space:nowrap}
+nav a{color:var(--ink2);text-decoration:none;font-size:13.5px;white-space:nowrap;padding:4px 0;
+ border-bottom:2px solid transparent}
+nav a:hover{color:var(--ink)}
+nav a.on{color:var(--ink);border-bottom-color:var(--ink)}
+header{padding:54px 0 10px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-.022em;margin:0 0 12px;font-weight:700}
+.lede{font-size:18px;line-height:1.55;color:var(--ink2);max-width:62ch;margin:0 0 18px}
+.byline{font-size:13.5px;color:var(--ink3)}
+.byline a{color:var(--ink2)}
+section{padding:34px 0;border-top:1px solid var(--line);margin-top:30px}
+section:first-of-type{border-top:0}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink3);margin:0 0 6px;font-weight:600}
+h3{font-size:25px;line-height:1.2;letter-spacing:-.012em;margin:0 0 14px;font-weight:650}
+h4{font-size:16.5px;margin:26px 0 6px;font-weight:650}
+p{margin:0 0 13px;max-width:72ch}
+a{color:var(--blue)}
+.hero{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:26px 0 8px}
+@media(max-width:820px){.hero{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px 16px}
+.stat b{display:block;font-size:27px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+ margin-bottom:7px}
+.stat span{display:block;font-size:13px;line-height:1.42;color:var(--ink2)}
+.stat em{display:block;font-size:11.8px;color:var(--ink3);font-style:normal;margin-top:7px;
+ padding-top:7px;border-top:1px solid var(--line)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:18px 0}
+.chartrow{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.chartrow{grid-template-columns:1fr}}
+.chart h5{margin:0 0 2px;font-size:14.5px;font-weight:650}
+.chart p.cap{font-size:12.4px;color:var(--ink2);margin:8px 0 10px;max-width:none}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:var(--ink2)}
+svg text.val{fill:var(--ink);font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:13.6px;margin:12px 0}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line)}
+th{font-weight:650;color:var(--ink2);font-size:12.3px;text-transform:uppercase;letter-spacing:.04em}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+figure{margin:18px 0}
+figure img{width:100%;display:block;border:1px solid var(--line);border-radius:10px;background:#fff}
+figcaption{font-size:12.8px;color:var(--ink2);margin-top:8px;max-width:78ch}
+.demo{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.demo iframe{display:block;width:100%;height:1180px;border:0}
+@media(max-width:900px){.demo iframe{height:1640px}}
+.note{font-size:13.2px;color:var(--ink2);background:var(--panel);border:1px solid var(--line);
+ border-left:3px solid var(--orange);border-radius:0 10px 10px 0;padding:13px 16px;margin:16px 0}
+.note b{color:var(--ink)}
+ul,ol{margin:0 0 13px;padding-left:20px;max-width:72ch}
+li{margin-bottom:5px}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f1efe9;padding:1px 5px;border-radius:4px}
+.dl{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.dl a{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);
+ border-radius:9px;padding:9px 14px;color:var(--ink);text-decoration:none;font-size:14px}
+.dl a:hover{border-color:#bdb8ad}
+footer{border-top:1px solid var(--line);margin-top:34px;padding:22px 0 44px;font-size:13px;color:var(--ink3)}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+
+.doc{max-width:none}
+.doc h1{font-size:clamp(28px,4.4vw,40px);margin:0 0 10px}
+.doc h2{font-size:24px;letter-spacing:-.01em;text-transform:none;color:var(--ink);margin:34px 0 10px;
+ font-weight:650;padding-top:16px;border-top:1px solid var(--line)}
+.doc h3{font-size:18.5px;margin:24px 0 8px}
+.doc h4{font-size:16px;margin:20px 0 6px}
+.doc p,.doc ul,.doc ol{max-width:74ch}
+.doc table{font-size:13.4px}
+.doc figure img{max-width:100%}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><b><a href="index.html" style="color:inherit;text-decoration:none">Programming a tissue</a></b><a href="index.html">Dashboard</a><a href="index.html#live">Live demo</a><a href="index.html#figures">Figures</a><a href="writeup.html">Full write-up</a><a href="brief.html">Research brief</a><a href="https://github.com/Simongriffin1/tissue-programming">Repository</a></div></nav>
+<div class="wrap doc">
+<header><h1>Programming a tissue: the write-up</h1><p class="lede">The full project page: the idea, what I built, what each act found, what it means for programming regeneration, and what is wrong with the model.</p>
+<p class="byline">Simon Griffin &middot; December 2026 &middot;
+<a href="index.html">back to the dashboard</a></p></header>
+
+
+<p><strong>Try it:</strong> <a href="demo.html">interactive demo</a>, one HTML file, runs offline. <strong>Code:</strong> every number below comes from <code>results/*.json</code> and can be regenerated with <code>./run_all.sh</code>.</p>
+<h2 id="w-the-idea">The idea</h2>
+<p>Most cells are not neurons, but almost all of them hold a voltage across their membrane. In non-excitable tissue that voltage does not spike. It sits at a resting value that differs from cell to cell: quiescent, differentiated cells tend to be strongly polarized, while embryonic, stem and tumor cells tend to sit closer to zero (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4244194">Levin 2014</a>). Neighboring cells share current through gap junctions, so a tissue has a spatial voltage map.</p>
+<p>Michael Levin&#x27;s lab and others have shown that this map is instructive, not just a side effect. Brief gap junction blockade can leave planarian fragments that regrow two heads, generation after generation, with no change to their genome (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5443973">Durant et al. 2017</a>). Depolarizing the frog neural plate with nicotine disrupts brain patterning, and forcing it back toward its normal voltage with the HCN2 channel rescues it (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5843655">Pai et al. 2018</a>).</p>
+<p>If anatomy is partly stored as a voltage pattern, then regeneration is partly a writing problem: what is the smallest, most realistic input that moves a tissue from the pattern it has to the pattern you want, and makes it stay there? That is a control problem, and I wanted to see what it looks like in a model that is honest about the biology.</p>
+<h2 id="w-what-i-built">What I built</h2>
+<p>A simulator of a 30 x 30 sheet of cells, a set of perturbation experiments, an evolutionary controller, and a browser demo that runs the same equations.</p>
+<p><strong>Each cell</strong> has a 100 pF membrane and two voltage-gated channels with the conductances and gating of the published Cervera, Mafe and Levin bioelectric circuit (<a href="https://www.nature.com/articles/srep35201">Cervera et al. 2016</a>; <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8582473">Riol et al. 2021</a>): a K+-dominated polarizing channel (1 nS, reversal -55 mV) that is open when the cell is polarized, and a Na+/cation-dominated depolarizing channel (1.4 nS, reversal -5 mV) that is open when it is depolarized. I added a 0.1 nS Cl- leak. On its own this circuit is bistable, with stable states at -51 and -8 mV.</p>
+<p><strong>Cells are coupled</strong> to their four neighbors by gap junctions whose conductance falls when the voltage difference across them grows, with a 20% residual. The gating width, 15 mV, is BETSE&#x27;s (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4933718">Pietak and Levin 2016</a>).</p>
+<p><strong>Channel expression follows voltage.</strong> Expression of the depolarizing channel rises in depolarized cells and falls in polarized ones, on a slower time scale. This is the bioelectric-genetic feedback Cervera and colleagues model, and I explain below why the sheet needs it.</p>
+<p><strong>Cells are not identical.</strong> Every conductance gets a lognormal multiplier with a 10% coefficient of variation.</p>
+<p>The simulator is a numba kernel that runs 64 sheets in parallel. A 30 x 30 sheet advances 2 s of tissue time in 5 ms. It passes current conservation (gap junction currents sum to 2e-13 pA), reference-implementation agreement (4e-15 mV), time-step convergence (1e-5 mV between 4 ms and 0.25 ms steps), and holds a pattern for 600 s with zero cells changing state. The browser version matches the Python version to 1e-14 mV.</p>
+<p>Three kinds of numbers appear below, and I try to keep them apart: <strong>published values</strong>, each with a link, <strong>my assumptions</strong>, labeled as such, and <strong>simulation results</strong>, which is everything else.</p>
+<h2 id="w-act-1-the-tissue-holds-patterns">Act 1: the tissue holds patterns</h2>
+<figure><a href="figures/fig1_patterns.png" target="_blank" rel="noopener"><img src="figures/fig1_patterns.png" alt="Act 1"></a></figure>
+<p><strong>The channel circuit alone does not hold patterns at realistic coupling.</strong> I seeded 48 random voltage patterns and asked what fraction of cells were still in their starting state after 60 s (panel a). With channels only, retention falls from 92% at 0.05 nS of junction conductance to 68% at the 0.5 nS used in the published model. Domains creep, shrink and merge.</p>
+<p><strong>Adding slow, voltage-dependent expression of the depolarizing channel fixes this.</strong> A depolarized cell turns its own depolarizing channel up, so it stays depolarized after its neighbors stop pushing. With that feedback, retention is 100% at 0.05 to 0.1 nS and 99.7% at 0.2 nS, then drops to 83% at 0.5 nS and 47% at 2 nS. So pattern memory needs a coupling window: too little and cells ignore each other, too much and depolarized domains spread. I use 0.25 nS, inside the range Cervera et al. use (0.05 to 0.5 relative to the membrane conductance).</p>
+<p><strong>One tissue, many stable states.</strong> From 256 random starting patterns in the same tissue, with the same parameters, 213 settled into patterns that did not change by a single cell between 30 s and 330 s, and all 256 end states were distinct (panel b). They range from 15% to 63% depolarized and from 1 to 21 separate domains. The smallest stable depolarized domain is 2 x 2 cells. A single depolarized cell reverts.</p>
+<p><strong>Different patterns can stand for different anatomies.</strong> In planaria the anterior end is relatively depolarized (Durant et al. 2017). In a 12 x 36 fragment I read a depolarized end as a &quot;head&quot;. One head, two heads, no head and a reversed head are all stable for 300 s with zero cells changing (panel c). The readout is a label I chose, not a model of head formation.</p>
+<h2 id="w-act-2-the-patterns-are-functional">Act 2: the patterns are functional</h2>
+<figure><a href="figures/fig2_perturbation.png" target="_blank" rel="noopener"><img src="figures/fig2_perturbation.png" alt="Act 2"></a></figure>
+<p><strong>Blocking a K+ channel writes a new, permanent domain.</strong> Cutting the polarizing conductance to 20% in a 6 x 6 patch for 10 s depolarizes the patch. After washout, all 36 cells stay depolarized and no cell outside the patch changes (panel a). The same block for 1 s leaves nothing behind: the block has to last long enough for channel expression to follow the voltage.</p>
+<p><strong>Gap junction coupling is an eraser, not a pen.</strong> Cutting coupling to 5% for 60 s changes zero cells, because the pattern is held cell by cell. Raising coupling fourfold for 60 s changes 33 cells, as the round domain spreads into a square and the depolarized fraction goes from 21% to 24% (panel b).</p>
+<p><strong>Writing a domain needs little current if you are patient.</strong> I injected current into a 4 x 4 block and found the smallest current that leaves a stable domain (panel c). At 0.25 s no current up to 150 pA works. At 0.5 s it takes 95 to 105 pA per cell. At 4 s or longer, 10 pA is enough. For scale, channelrhodopsin-2 gives a steady photocurrent of roughly 170 pA in HEK cells (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2717302">Lin et al. 2009</a>). Blocking gap junctions during the pulse lowers the threshold by at most 10 pA at this coupling.</p>
+<h3 id="w-comparison-with-experiments">Comparison with experiments</h3>
+<figure><a href="figures/fig2b_pai2018.png" target="_blank" rel="noopener"><img src="figures/fig2b_pai2018.png" alt="Pai 2018 in silico"></a></figure>
+<p><strong>Pai et al. 2018, frog brain prepattern: reproduced in direction, not in magnitude.</strong> I built a 24 x 36 &quot;embryo&quot; with a 6-cell-wide neural tube whose cells express twice the polarizing channel. The tube settles at -52.5 mV and the surroundings at -8.1 mV, close to the -50 and -5 mV of the authors&#x27; own model. I modeled nicotine as an extra ungated cation conductance and set its dose, 0.72 nS, so that the acute depolarization of the tube matches the measured 15 mV. At that dose the tube pattern is lost in 64 of 64 model embryos. With an HCN2-like boost of the polarizing conductance (1.5x in every cell) it is lost in 0 of 64, and the surroundings stay depolarized. The experiment reports major brain defects in 55 to 60% of nicotine-treated embryos and about 6% with HCN2. So the model gets the direction of both effects and the selectivity of the rescue, but it is all or none where the biology is graded: the model&#x27;s threshold sits between 12.6 and 14.6 mV of acute depolarization, and 15 mV is just past it. It also understates HCN2&#x27;s direct effect, giving -0.8 mV in the tube where the experiment measured about -15 mV.</p>
+<p><strong>Durant et al. 2017, octanol and two-headed planaria: not reproduced.</strong> I modeled the posterior wound as a transient depolarizing current, with and without gap junction block (coupling x0.1). At 20 pA, 98% of normally coupled fragments and 34% of blocked ones ended with two heads. At 15 pA, 14% versus 0%. The experiment goes the other way: about 25% two-headed with octanol and essentially none without. In this model coupling helps a wound recruit its neighbors into the depolarized state, because the depolarized state wins at domain edges. Reproducing Durant would need a mechanism in which coupling to the rest of the body actively suppresses the posterior, for example long-range signaling or a polarized state that wins at edges. I did not add one just to get the match.</p>
+<h2 id="w-act-3-the-controller">Act 3: the controller</h2>
+<p>The task: given a start pattern and a target pattern, find a stimulation protocol (which cells, what current, how long) that leaves the tissue in the target and keeps it there with no further input. Each chosen cell gets depolarizing current if it should end up depolarized and hyperpolarizing current if it should end up polarized, capped at 150 pA, for 0.5 to 8 s. Success is scored after 120 s of free running, and counts as success if at most 9 of the 900 cells are wrong.</p>
+<p><strong>Why evolutionary search.</strong> Each cell either crosses its switching threshold or it does not, so the outcome is close to a step function of the inputs. Gradients through a bistable switch are zero almost everywhere and enormous at the threshold. The decision variables are mostly binary, namely which cells to touch. And the simulator is cheap enough to score a population of 64 protocols in one batched call. A genetic algorithm with pruning and repair mutations, seeded with the brute-force solution, fits that shape. Each task used 80 generations, 5,184 rollouts, about 7 minutes on 4 cores.</p>
+<figure><a href="figures/fig3_controller.png" target="_blank" rel="noopener"><img src="figures/fig3_controller.png" alt="Act 3"></a></figure>
+<p><strong>Results on the tissue the controller was trained on.</strong> On five tasks the evolved protocols reach the target exactly and hold it for 120 s:</p>
+<table><thead><tr><th>Task</th><th>Cells that must change</th><th>Evolved protocol</th><th>Share of those cells</th><th>Random cells, same count</th></tr></thead><tbody><tr><td>blank to disk</td><td>156</td><td>51 cells, 150 pA, 7.0 s</td><td>33%</td><td>0 of 64 succeed</td></tr><tr><td>blank to ring</td><td>272</td><td>111 cells, 149 pA, 6.8 s</td><td>41%</td><td>0 of 64</td></tr><tr><td>one head to two heads</td><td>210</td><td>66 cells, 150 pA, 3.1 s</td><td>31%</td><td>0 of 64</td></tr><tr><td>two heads to one head</td><td>210</td><td>92 cells, 150 pA, 8.0 s</td><td>44%</td><td>0 of 64</td></tr><tr><td>pattern A to pattern B</td><td>432</td><td>231 cells, 139 pA, 7.4 s</td><td>53%</td><td>0 of 64</td></tr></tbody></table>
+<p>Pattern A to B was still improving at generation 80, so 231 is an upper bound. Random subsets of the cells that must change need roughly twice as many cells to succeed reliably: for the disk, 102 random cells succeed in 63% of draws, against 51 chosen cells succeeding always.</p>
+<p><strong>What the controller found.</strong> The protocols are not random subsets. For the disk, 26 of 51 stimulated cells sit on the target&#x27;s outermost ring and the rest are spread through the interior: 24% of stimulated cells have a stimulated neighbor, against 76% expected for random subsets of the same size. The controller pins the boundary and seeds the interior sparsely, and coupling plus expression feedback fill in the gaps. In 4 of 5 tasks it also placed 1 to 3 hyperpolarizing guard pulses on cells just outside the target, which stop the new domain from spreading past its edge.</p>
+<figure><a href="figures/fig5_hero.png" target="_blank" rel="noopener"><img src="figures/fig5_hero.png" alt="Hero"></a></figure>
+<h3 id="w-where-the-controller-loses">Where the controller loses</h3>
+<p>Here is the result I did not expect. I tested every evolved protocol on 32 fresh tissues with the same parameters and a new draw of 10% cell-to-cell variability. <strong>Success was 0 of 32 on every task</strong>, with 4 to 6% of cells left wrong. The search had tuned itself to which particular cells in its training tissue were easy to switch, which is overfitting in the ordinary sense.</p>
+<figure><a href="figures/fig4_robustness.png" target="_blank" rel="noopener"><img src="figures/fig4_robustness.png" alt="Robustness"></a></figure>
+<p>And the brute-force baseline, run properly, is reliable. Clamping every cell that must change at 30, 60 or 100 pA for 3 s succeeds on 32 of 32 fresh tissues on all five tasks, with and without noise. Only at the 150 pA cap does it break, on the ring (0 of 32) and on pattern A to B (7 of 32), where the strong current overshoots and depolarization spreads past the target boundary. My first version of this comparison used only 150 pA and made the baseline look worse than it is.</p>
+<p>So the honest summary is: <strong>the controller&#x27;s win is sparsity, not reliability.</strong> It reaches targets with a third to a half of the cells, but only on the tissue it was tuned for.</p>
+<p>Two things recover robustness:</p>
+<ol><li><strong>Train across tissues.</strong> Searching against 4 tissues at once, with current noise, the controller picked a different strategy: 72 cells at 21 pA for 7.8 s, weak and long instead of strong and short. On 32 unseen tissues it succeeds 44% of the time without noise and 97% with noise of 2.2 mV standard deviation. Noise helps because weak pulses leave cells close to threshold and fluctuations push the stragglers over.</li><li><strong>Close the loop.</strong> The evolved protocols suggested a simple rule: every 6 s, pulse a checkerboard half of the cells that are still wrong at 60 pA for 3 s, and retry any cell that stays wrong. On all five tasks and all 32 fresh tissues, with and without noise, this reaches the target 32 of 32 times, in a median of 12 s, touching 52 to 81% of the cells that must change. It uses more cells than the tuned open-loop protocols and fewer than brute force, and it needs no model of the specific tissue. This is the controller in the demo.</li></ol>
+<h2 id="w-what-it-means-for-programming-regeneration">What it means for programming regeneration</h2>
+<p>Inside this model, three things carry over to the real problem.</p>
+<ul><li><strong>You do not have to set every cell.</strong> When a tissue has memory and coupling, a third to a half of the cells that need to change is enough, if you pick them well. The rest follow their neighbors. Most of the information is in where you stimulate, not how hard.</li><li><strong>Duration matters more than amplitude.</strong> A state change sticks only if the stimulus lasts long enough for the slow variable, here channel expression, to follow the voltage. Pulses shorter than about a quarter of that time constant did nothing at any current I allowed, and at four times it, 10 pA was enough.</li><li><strong>Feedback beats foresight.</strong> An open-loop protocol optimized for one tissue failed on every other tissue. A simple closed-loop rule that reads the voltage map and retries worked every time. For a real electrode array that means the read side, voltage imaging or recording, matters as much as the write side.</li></ul>
+<h2 id="w-limitations">Limitations</h2>
+<ul><li><strong>The memory mechanism is my assumption.</strong> The channel conductances, gating and capacitance are published. The voltage-dependent expression feedback follows Cervera and colleagues&#x27; bioelectric-genetic coupling, but its parameters, an expression range of 0.3 to 2x with half-activation at -30 mV, are chosen, not measured. Without it the sheet does not hold patterns at realistic coupling, so a central result of Act 1 rests on a parameter choice I cannot cite.</li><li><strong>Time is compressed.</strong> Expression changes with a 2 s time constant here, 20 times the membrane time constant. Real channel turnover is on the order of 20 minutes (Cervera et al. 2016 use a degradation rate of 0.05 per minute). Durations should be read in units of that time constant, not as seconds.</li><li><strong>No ion concentrations, no extracellular space, no pumps.</strong> This is an equivalent-circuit model. BETSE has all of these; mine trades them for speed, which is what made thousands of controller rollouts possible.</li><li><strong>The coupling I use, 0.25 nS per junction, is low</strong> next to junctional conductances measured in cell pairs, 0.7 to 23 nS in <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC124537">Bukauskas et al. 2002</a>. What matters is coupling relative to membrane conductance, and I did not find paired measurements of both in the same non-excitable tissue.</li><li><strong>One literature result matched in direction only, one not at all.</strong> Pai 2018 is all or none in the model where the biology is graded. Durant 2017 goes the wrong way.</li><li><strong>The depolarized state wins at domain edges.</strong> That asymmetry follows from the published circuit plus my leak, and it shapes everything downstream: erasing a domain is harder than writing one, and coupling helps depolarization spread rather than containing it.</li><li><strong>The actuator is idealized.</strong> Current goes into exactly the cells chosen. Real electrode arrays deliver extracellular fields to many cells at once, and optogenetics needs both expression and patterned light.</li><li><strong>&quot;Anatomy&quot; is a label.</strong> Nothing downstream turns a depolarized domain into a head. The anatomical readout is a convention I defined, grounded only in the observation that the planarian anterior is relatively depolarized.</li></ul>
+<h2 id="w-what-i-would-do-with-a-real-tissue-and-a-real-electrode-array">What I would do with a real tissue and a real electrode array</h2>
+<ol><li><strong>Measure the memory window.</strong> Take a planarian fragment or a Xenopus explant, image voltage with a dye such as DiBAC4(3), apply a gap junction blocker at graded doses, and measure how long a locally induced voltage change persists. The model predicts a window: persistence should rise then fall as coupling increases. That is a two-day experiment and it would falsify or support the whole memory mechanism.</li><li><strong>Measure the strength-duration curve.</strong> With an optogenetic actuator in a patch of cells, find the smallest light dose that leaves a persistent domain at several pulse lengths. If the curve flattens at long durations the way the model&#x27;s does, that is evidence for a slow memory variable, and the flattening point estimates its time constant.</li><li><strong>Close the loop before optimizing.</strong> Pair voltage imaging with patterned light or a microelectrode array and run the checkerboard-and-retry rule first. It needs no model of the tissue, and the number of cells it ends up touching is itself a measurement of how much the tissue completes on its own.</li><li><strong>Then learn the sparse protocol, on the real tissue.</strong> Open-loop optimization against a simulator did not transfer even between simulated tissues. If sparse stimulation is worth having, the search has to run against the tissue in front of you, or against an ensemble wide enough to cover it.</li></ol>
+<h2 id="w-sources">Sources</h2>
+<p>All parameter values and experimental numbers above are cited inline. The full source list, including the published models I compared against and what this project does differently, is in the <a href="brief.html">research brief</a>, written before any code.</p>
+</div>
+<footer><div class="wrap">Simon Griffin, December 2026. Code MIT, figures and text CC BY 4.0.</div></footer>
+</body>
+</html>

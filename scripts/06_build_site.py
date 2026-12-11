@@ -344,6 +344,68 @@ FIGS = [
 ]
 
 
+# ---------------------------------------------------------------- parameter and validation tables
+sys.path.insert(0, os.path.join(ROOT, "src"))
+from tissue.model import Params  # noqa: E402
+
+P0 = Params()
+PARAM_ROWS = [
+    ("Membrane capacitance", f"{P0.C:g} pF", "published", "Cervera et al. 2016; Riol et al. 2021"),
+    ("Polarizing (K+-dominated) conductance", f"{P0.G_pol:g} nS", "published", "same"),
+    ("Depolarizing (cation) conductance", f"{P0.G_dep:g} nS", "published", "same"),
+    ("Reversal potentials", f"{P0.E_pol:g} / {P0.E_dep:g} mV", "published", "same"),
+    ("Gating charge and thermal voltage", f"z = {P0.z:g}, V_T = {P0.V_T:g} mV", "published", "same"),
+    ("Gating threshold", f"{P0.V_th:g} mV", "published", "same"),
+    ("Cl- leak", f"{P0.G_leak:g} nS at {P0.E_leak:g} mV", "my assumption",
+     "added to meet the two-channels-plus-leak spec; checked not to destroy bistability"),
+    ("Gap junction conductance", f"{P0.G_gj:g} nS per junction", "chosen inside a published range",
+     "Cervera et al. use 0.05 to 0.5 relative to membrane conductance; measured pairs run 0.7 to 23 nS"),
+    ("Gap junction gating width", f"{P0.gj_V0:g} mV", "published", "BETSE half-parameter, Pietak and Levin 2016"),
+    ("Gap junction residual conductance", f"{100 * P0.gj_res:g}%", "my assumption", "Cx43-like nonzero floor"),
+    ("Expression feedback range", f"{P0.g_lo:g}x to {P0.g_hi:g}x", "my assumption",
+     "parameterizes the bioelectric-genetic coupling of Cervera et al. 2016; not measured"),
+    ("Expression half-activation and slope", f"{P0.V_g:g} mV, {P0.k_g:g} mV", "my assumption", "same"),
+    ("Expression time constant", f"{P0.tau_g / 1000:g} s", "rescaled",
+     "20x the membrane time constant; real turnover is ~20 min, so read durations in units of this"),
+    ("Cell-to-cell variability", "10% lognormal CV", "my assumption", "applied to every conductance"),
+    ("Current cap in the controller", "150 pA per cell", "published bound",
+     "ChR2 plateau photocurrent is about 170 pA in HEK cells, Lin et al. 2009"),
+]
+param_table = ("<table><thead><tr><th>Parameter</th><th>Value</th><th>Provenance</th>"
+               "<th>Note</th></tr></thead><tbody>"
+               + "".join(f"<tr><td>{a}</td><td class='num'>{b}</td><td>{c}</td>"
+                         f"<td style='color:var(--ink2);font-size:12.6px'>{d}</td></tr>"
+                         for a, b, c, d in PARAM_ROWS) + "</tbody></table>")
+
+VALID_ROWS = [
+    ("Isolated cell has two stable states in a physiological range",
+     " and ".join(f"{v} mV" for v in V["single_cell_attractors_mV"]),
+     V["single_cell_two_states_in_physiological_range"]),
+    ("Gap junction currents sum to zero over the sheet",
+     f"{abs(V['gj_current_sum_pA']):.1e} pA residual", V["gj_current_conserved"]),
+    ("Numba kernel matches the numpy reference for one step",
+     f"{V['kernel_vs_reference_max_abs_mV']:.1e} mV", V["kernel_matches_reference"]),
+    ("Charge balance over a step",
+     f"{V['charge_balance_rel_err']:.1e} relative error", V["charge_balanced"]),
+    ("Time-step convergence, 4 ms against 0.25 ms",
+     f"{V['dt_convergence_max_abs_mV']['4.0']:.1e} mV", V["default_dt_accurate"]),
+    ("Pattern unchanged after 600 s",
+     f"{V['long_run_cells_changed_after_5s']} cells changed, "
+     + ("no drift" if V['long_run_max_drift_mV_last_100s'] == 0
+        else f"{V['long_run_max_drift_mV_last_100s']:.0e} mV drift"), V["pattern_stable_long_run"]),
+]
+valid_table = ("<table><thead><tr><th>Check</th><th>Measured</th><th>Result</th></tr></thead><tbody>"
+               + "".join(f"<tr><td>{a}</td><td class='num'>{b}</td>"
+                         f"<td class='num' style='color:{'#008a17' if ok else '#ec4647'}'>"
+                         f"{'pass' if ok else 'FAIL'}</td></tr>" for a, b, ok in VALID_ROWS)
+               + "</tbody></table>")
+
+n_assume = sum(1 for r in PARAM_ROWS if r[2] == "my assumption")
+data_links = "".join(f'<a href="data/{n}.json">{n}.json</a>' for n in
+                     ("validation", "act1", "act2", "act3", "act3_extra"))
+fig_links = "".join(f'<a href="figures/{f[0]}">{f[0].split(".")[0]} (PNG)</a>'
+                    f'<a href="figures/{f[0].replace(".png", ".pdf")}">PDF</a>' for f in FIGS)
+
 rows_html = "".join(
     f"<tr><td>{t['name']}</td><td class='num'>{t['diff']}</td>"
     f"<td class='num'>{t['cells']}</td><td class='num'>{t['share']}</td>"
@@ -380,7 +442,9 @@ PAGE = f"""<!DOCTYPE html>
   <b>Programming a tissue</b>
   <a href="#model">The model</a><a href="#live">Live demo</a><a href="#act1">Patterns</a>
   <a href="#act2">Perturbation</a><a href="#act3">Controller</a><a href="#figures">Figures</a>
-  <a href="#writeup">What it means</a><a href="#get">Get the code</a>
+  <a href="#methods">Methods</a><a href="#writeup">What it means</a>
+  <a href="writeup.html">Full write-up</a><a href="brief.html">Research brief</a>
+  <a href="#get">Data and code</a>
 </div></nav>
 <div class="wrap">
 <header>
@@ -562,15 +626,51 @@ PAGE = f"""<!DOCTYPE html>
   <div class="writeup">{writeup_html}</div>
 </section>
 
+<section id="methods">
+  <h2>Methods</h2>
+  <h3>Every parameter, and where it came from</h3>
+  <p>The table is read from <code>src/tissue/model.py</code> at build time, so it is the model that
+  actually ran. The right-hand column is the honest part: {n_assume} of them are mine, not measured.</p>
+  {param_table}
+  <h4>Simulator validation</h4>
+  <p>These checks run as <code>scripts/00_validate.py</code> and the script exits non-zero if any
+  fails. The numbers below are from the last run.</p>
+  {valid_table}
+  <h4>Where the model is thin</h4>
+  <ul>
+    <li>No ion concentrations, extracellular space or pumps. This is an equivalent-circuit model;
+      BETSE has all three. I traded them for the speed that made thousands of controller rollouts
+      possible.</li>
+    <li>Time is compressed. Expression changes with a 2 s time constant, 20 times the membrane time
+      constant. Real channel turnover is on the order of 20 minutes, so durations should be read in
+      units of the expression time constant rather than as seconds.</li>
+    <li>Coupling of 0.25 nS per junction is low next to junctional conductances measured in cell
+      pairs, 0.7 to 23 nS. What matters is the ratio to membrane conductance, which I could not find
+      measured together in one non-excitable tissue.</li>
+    <li>The actuator is idealized: current goes into exactly the cells chosen. Real electrode arrays
+      deliver extracellular fields to many cells at once.</li>
+    <li>The anatomical readout is a labeling convention. Nothing downstream turns a depolarized
+      domain into a head.</li>
+  </ul>
+</section>
+
 <section id="get">
   <h2>Get the code</h2>
   <h3>Everything regenerates from a fresh clone</h3>
   <div class="dl">
+    <a href="https://github.com/Simongriffin1/tissue-programming">Repository on GitHub</a>
     <a href="memo.pdf">Two-page memo (PDF)</a>
     <a href="demo.html">Interactive demo</a>
-    <a href="research_brief.md">Research brief</a>
-    <a href="https://github.com/Simongriffin1/tissue-programming">Repository</a>
+    <a href="writeup.html">Full write-up</a>
+    <a href="brief.html">Research brief</a>
   </div>
+  <h4>Result files</h4>
+  <p>Every number on this site is read from these at build time. They are the raw output of the
+  scripts, not a summary.</p>
+  <div class="dl">{data_links}</div>
+  <h4>Figures</h4>
+  <p>PNG at 300 dpi and vector PDF for each.</p>
+  <div class="dl">{fig_links}</div>
   <p>Clone it, install the pinned requirements, and run <code>./run_all.sh</code>. It takes about 90
   minutes on four cores and rewrites every figure, every JSON result file, the memo and this page.
   Seeds are fixed, so the numbers above come back identical.</p>
@@ -589,13 +689,78 @@ secs.forEach(s=>obs.observe(s));
 </html>
 """
 
+SUB_NAV = ('<nav><div class="wrap"><b><a href="index.html" style="color:inherit;text-decoration:none">'
+           'Programming a tissue</a></b>'
+           '<a href="index.html">Dashboard</a><a href="index.html#live">Live demo</a>'
+           '<a href="index.html#figures">Figures</a><a href="writeup.html">Full write-up</a>'
+           '<a href="brief.html">Research brief</a>'
+           '<a href="https://github.com/Simongriffin1/tissue-programming">Repository</a>'
+           "</div></nav>")
+
+
+def subpage(title, lede, body_html, extra=""):
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title} &middot; Programming a tissue</title>
+<meta name="description" content="{html.escape(lede)}">
+<link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'&gt;&lt;rect width='16' height='16' rx='3' fill='%232370cd'/&gt;&lt;circle cx='8' cy='8' r='3.4' fill='%23ec4647'/&gt;&lt;/svg&gt;">
+<style>{CSS}
+.doc{{max-width:none}}
+.doc h1{{font-size:clamp(28px,4.4vw,40px);margin:0 0 10px}}
+.doc h2{{font-size:24px;letter-spacing:-.01em;text-transform:none;color:var(--ink);margin:34px 0 10px;
+ font-weight:650;padding-top:16px;border-top:1px solid var(--line)}}
+.doc h3{{font-size:18.5px;margin:24px 0 8px}}
+.doc h4{{font-size:16px;margin:20px 0 6px}}
+.doc p,.doc ul,.doc ol{{max-width:74ch}}
+.doc table{{font-size:13.4px}}
+.doc figure img{{max-width:100%}}
+</style>
+</head>
+<body>
+{SUB_NAV}
+<div class="wrap doc">
+<header><h1>{title}</h1><p class="lede">{lede}</p>
+<p class="byline">Simon Griffin &middot; December 2026 &middot;
+<a href="index.html">back to the dashboard</a></p></header>
+{extra}
+{body_html}
+</div>
+<footer><div class="wrap">Simon Griffin, December 2026. Code MIT, figures and text CC BY 4.0.</div></footer>
+</body>
+</html>
+"""
+
+
+full_writeup = md_to_html(open(os.path.join(ROOT, "writeup", "project_page.md")).read(),
+                          img_prefix="figures/")
+full_writeup = re.sub(r"<h1[^>]*>.*?</h1>", "", full_writeup, count=1)
+full_writeup = full_writeup.replace('href="../demo/index.html"', 'href="demo.html"')
+full_writeup = full_writeup.replace('href="research_brief.md"', 'href="brief.html"')
+brief_html = md_to_html(open(os.path.join(ROOT, "writeup", "research_brief.md")).read())
+brief_html = re.sub(r"<h1[^>]*>.*?</h1>", "", brief_html, count=1)
+brief_html = re.sub(r"<p>Simon Griffin, December 2026\. Phase 0.*?</p>", "", brief_html, count=1)
+
 os.makedirs(os.path.join(DOCS, "figures"), exist_ok=True)
 open(os.path.join(DOCS, "index.html"), "w").write(PAGE)
 open(os.path.join(DOCS, ".nojekyll"), "w").write("")
 shutil.copy(os.path.join(ROOT, "demo", "index.html"), os.path.join(DOCS, "demo.html"))
 shutil.copy(os.path.join(ROOT, "writeup", "memo.pdf"), os.path.join(DOCS, "memo.pdf"))
 shutil.copy(os.path.join(ROOT, "writeup", "research_brief.md"), os.path.join(DOCS, "research_brief.md"))
+open(os.path.join(DOCS, "writeup.html"), "w").write(subpage(
+    "Programming a tissue: the write-up",
+    "The full project page: the idea, what I built, what each act found, what it means for "
+    "programming regeneration, and what is wrong with the model.", full_writeup))
+open(os.path.join(DOCS, "brief.html"), "w").write(subpage(
+    "Research brief",
+    "Phase 0, written before any code: the claim being modeled, the published models I build on and "
+    "what this one does differently, every parameter and its source, and how experimentalists "
+    "actually perturb these systems.", brief_html))
+os.makedirs(os.path.join(DOCS, "data"), exist_ok=True)
+for n in ("validation", "act1", "act2", "act3", "act3_extra"):
+    shutil.copy(os.path.join(ROOT, "results", f"{n}.json"), os.path.join(DOCS, "data", f"{n}.json"))
 for f in os.listdir(os.path.join(ROOT, "figures")):
-    if f.endswith(".png"):
-        shutil.copy(os.path.join(ROOT, "figures", f), os.path.join(DOCS, "figures", f))
-print("wrote docs/index.html", len(PAGE), "bytes")
+    shutil.copy(os.path.join(ROOT, "figures", f), os.path.join(DOCS, "figures", f))
+print("wrote docs/index.html", len(PAGE), "bytes, plus writeup.html, brief.html, data/")

@@ -1,0 +1,22 @@
+{
+  "single_cell_attractors_mV": [
+    -51.4,
+    -7.9
+  ],
+  "single_cell_two_states_in_physiological_range": true,
+  "gj_current_sum_pA": -8.348877145181177e-14,
+  "gj_current_conserved": true,
+  "kernel_vs_reference_max_abs_mV": 7.105427357601002e-15,
+  "kernel_matches_reference": true,
+  "charge_balance_rel_err": 1.5131930524343586e-15,
+  "charge_balanced": true,
+  "dt_convergence_max_abs_mV": {
+    "4.0": 1.0086038422230104e-05,
+    "2.0": 4.706835362355832e-06,
+    "1.0": 2.017225789074928e-06
+  },
+  "default_dt_accurate": true,
+  "long_run_cells_changed_after_5s": 0,
+  "long_run_max_drift_mV_last_100s": 0.0,
+  "pattern_stable_long_run": true
+}
