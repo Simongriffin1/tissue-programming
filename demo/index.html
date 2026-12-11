@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programming a tissue: live bioelectric sheet</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --panel: #ffffff; --ink: #191919; --ink2: #5f5f5f; --line: #e6e3dc;
+    --pol: #2370cd; --dep: #ec4647; --accent: #191919; --stim-dep: #f2a600; --stim-pol: #00b894;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  header { max-width: 1120px; margin: 28px auto 8px; padding: 0 20px; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .lede { color: var(--ink2); max-width: 760px; margin: 0; }
+  main { max-width: 1120px; margin: 0 auto; padding: 12px 20px 40px; display: grid;
+         grid-template-columns: minmax(320px, 600px) 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  canvas#tissue { width: 100%; aspect-ratio: 1; display: block; border-radius: 8px; cursor: crosshair;
+                  touch-action: none; }
+  .legend { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12.5px; color: var(--ink2); }
+  .bar { flex: 1; height: 10px; border-radius: 5px;
+         background: linear-gradient(90deg, #0e3d7e, #2370cd, #84b9f3, #efefef, #f39a9a, #ec4647, #8f1d1e); }
+  .readout { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink2); margin-top: 6px; min-height: 20px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink2); margin: 0 0 10px; font-weight: 600; }
+  .tools { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  button, .tool { font: inherit; font-size: 14px; border: 1px solid var(--line); background: #fff; color: var(--ink);
+                  padding: 8px 10px; border-radius: 9px; cursor: pointer; text-align: left; }
+  button:hover, .tool:hover { border-color: #bdb8ad; }
+  .tool.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .tool small { display: block; color: var(--ink2); font-size: 12px; }
+  .row { display: flex; align-items: center; gap: 10px; margin: 10px 0 2px; font-size: 13.5px; }
+  .row label { min-width: 150px; color: var(--ink); }
+  .row input[type=range] { flex: 1; accent-color: var(--ink); }
+  .row output { min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink2); }
+  .targets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .targets button { padding: 6px; text-align: center; font-size: 12px; }
+  .targets canvas { width: 100%; aspect-ratio: 1; display: block; border-radius: 4px; margin-bottom: 4px; }
+  .targets button.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .go { width: 100%; text-align: center; margin-top: 12px; background: var(--ink); color: #fff; border-color: var(--ink);
+        font-weight: 600; padding: 11px; }
+  .go:hover { background: #333; }
+  .go.running { background: #fff; color: var(--ink); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .stat { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12px; color: var(--ink2); }
+  canvas#spark { width: 100%; height: 56px; display: block; margin-top: 10px; }
+  .small { font-size: 12.5px; color: var(--ink2); margin: 8px 0 0; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .btnrow button { text-align: center; flex: 1; }
+  section.explain { max-width: 1120px; margin: 0 auto 50px; padding: 0 20px; color: var(--ink2); font-size: 14px;
+                    display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  @media (max-width: 900px) { section.explain { grid-template-columns: 1fr; } }
+  section.explain h3 { color: var(--ink); font-size: 15px; margin: 0 0 4px; }
+  body.embed header, body.embed section.explain { display: none; }
+  body.embed main { padding-top: 18px; }
+  .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Programming a tissue</h1>
+  <p class="lede">A live sheet of 900 non-neural cells. Each cell's membrane voltage is set by two voltage-gated ion
+    channels and a leak, and neighbors share current through gap junctions. The pattern of voltage is the tissue's
+    memory. Poke it, drug it, or let the controller steer it to a target.</p>
+</header>
+<main>
+  <div>
+    <div class="stage">
+      <canvas id="tissue" width="900" height="900" aria-label="Tissue voltage map"></canvas>
+      <div class="legend"><span>-55 mV polarized</span><div class="bar"></div><span>-5 mV depolarized</span></div>
+      <div class="readout"><span id="hover">Hover a cell to read its voltage.</span><span id="clock">t = 0.0 s</span></div>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <h2>1. Touch the tissue</h2>
+      <div class="tools" id="tools">
+        <div class="tool on" data-tool="dep">Depolarize<small>inject + current (like ChR2)</small></div>
+        <div class="tool" data-tool="pol">Hyperpolarize<small>inject - current (like Arch)</small></div>
+        <div class="tool" data-tool="block">Block K+ channel<small>local blocker, stays until washout</small></div>
+        <div class="tool" data-tool="erase">Wash out<small>remove local blocker</small></div>
+      </div>
+      <div class="row"><label for="amp">Current per cell</label><input id="amp" type="range" min="10" max="150" step="5" value="60"><output id="ampv">60 pA</output></div>
+      <div class="row"><label for="brush">Brush</label><input id="brush" type="range" min="0" max="3" step="1" value="1"><output id="brushv">3 x 3</output></div>
+      <p class="small">Click or drag. A pulse lasts 3 s of tissue time. The cap of 150 pA is about what a channelrhodopsin delivers.</p>
+    </div>
+    <div class="panel">
+      <h2>2. Drug the whole tissue</h2>
+      <div class="row"><label for="gj">Gap junction coupling</label><input id="gj" type="range" min="-3" max="2" step="0.05" value="0"><output id="gjv">0.25 nS</output></div>
+      <div class="row"><label for="noise">Current noise</label><input id="noise" type="range" min="0" max="40" step="1" value="5"><output id="noisev">5</output></div>
+      <div class="row"><label for="speed">Speed</label><input id="speed" type="range" min="1" max="8" step="1" value="4"><output id="speedv">4x</output></div>
+      <div class="btnrow">
+        <button id="octanol">Block gap junctions</button>
+        <button id="normal">Normal coupling</button>
+      </div>
+      <div class="btnrow">
+        <button id="reset">Blank tissue</button>
+        <button id="random">Random pattern</button>
+        <button id="pause">Pause</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>3. Steer it</h2>
+      <div class="targets" id="targets"></div>
+      <button class="go" id="run">Run controller</button>
+      <div class="stats">
+        <div class="stat"><b id="sMatch">-</b><span>cells on target</span></div>
+        <div class="stat"><b id="sCells">0</b><span>cells stimulated</span></div>
+        <div class="stat"><b id="sTime">0 s</b><span>tissue time</span></div>
+      </div>
+      <canvas id="spark" width="600" height="112" aria-label="Match to target over time"></canvas>
+      <p class="small" id="ctlnote">The controller stimulates only a sparse lattice of the cells that are wrong, waits for the tissue to fill in the rest, and retries cells that did not switch.</p>
+    </div>
+  </div>
+</main>
+<section class="explain">
+  <div><h3>What you are looking at</h3>Each square is a cell. <span class="key" style="background:#2370cd"></span>Blue cells
+    sit near -51 mV. <span class="key" style="background:#ec4647"></span>Red cells sit near -8 mV. Both states are stable:
+    a depolarized cell turns up its own depolarizing channel, a polarized cell turns it down, so each cell remembers.</div>
+  <div><h3>Why neighbors matter</h3>Gap junctions let current flow between neighbors. Too little coupling and cells
+    ignore each other. Too much and red domains spread and swallow the pattern. Try the coupling slider and watch
+    domains merge.</div>
+  <div><h3>What the controller does</h3>It treats the target as a pattern to write with as few stimulated cells as
+    possible. It only has to tip cells over their threshold. The tissue's own coupling and memory do the rest.
+    Parameters come from published bioelectric models (Cervera, Mafe and Levin); see the write-up for sources and limits.</div>
+</section>
+<script>
+"use strict";
+// ---------------- model (same equations and parameters as src/tissue/model.py) ----------------
+const N = 30, NN = N * N;
+const P = { C: 100, Gpol: 1.0, Gdep: 1.4, Epol: -55, Edep: -5, z: 3, VT: 27, Vth: -27, Gl: 0.1, El: -30,
+            Ggj: 0.25, V0: 15, res: 0.2, glo: 0.3, ghi: 2.0, Vg: -30, kg: 4, taug: 2000 };
+const DT = 4.0; // ms
+let rngState = 20261210;
+function rand() { rngState = (rngState * 1664525 + 1013904223) >>> 0; return rngState / 4294967296; }
+function randn() { let u = 0, v = 0; while (u === 0) u = rand(); v = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+const V = new Float64Array(NN), g = new Float64Array(NN), Inet = new Float64Array(NN);
+const gp = new Float64Array(NN), gd = new Float64Array(NN), gl = new Float64Array(NN), sc = new Float64Array(NN);
+const sh = new Float64Array(NN), sv = new Float64Array(NN);
+const stim = new Float64Array(NN), stimT = new Float64Array(NN), kblock = new Float64Array(NN);
+// cell-to-cell variability: lognormal, CV 10 %
+(function initHetero() {
+  const cv = 0.10, s = Math.sqrt(Math.log(1 + cv * cv));
+  const ln = () => Math.exp(-0.5 * s * s + s * randn());
+  for (let i = 0; i < NN; i++) { gp[i] = P.Gpol * ln(); gd[i] = P.Gdep * ln(); gl[i] = P.Gl * ln(); sc[i] = ln(); kblock[i] = 1; }
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const i = r * N + c;
+    if (c < N - 1) sh[i] = Math.sqrt(sc[i] * sc[i + 1]);
+    if (r < N - 1) sv[i] = Math.sqrt(sc[i] * sc[i + N]);
+  }
+})();
+const VPOL = -51.4, VDEP = -7.9;
+function ginf(v) { return P.glo + (P.ghi - P.glo) * 0.5 * (1 + Math.tanh(0.5 * (v - P.Vg) / P.kg)); }
+function setPattern(pat) { for (let i = 0; i < NN; i++) { V[i] = pat[i] ? VDEP : VPOL; g[i] = ginf(V[i]); } }
+let gjMult = 1.0, noise = 5, tNow = 0;
+function step() {
+  Inet.fill(0);
+  const G = P.Ggj * gjMult, two = 2 * P.V0, res = P.res;
+  for (let r = 0; r < N; r++) {
+    const o = r * N;
+    for (let c = 0; c < N - 1; c++) {
+      const i = o + c, d = V[i + 1] - V[i], ch = Math.cosh(d / two);
+      const cur = G * sh[i] * (res + (1 - res) / (ch * ch)) * d;
+      Inet[i] += cur; Inet[i + 1] -= cur;
+    }
+  }
+  for (let r = 0; r < N - 1; r++) {
+    const o = r * N;
+    for (let c = 0; c < N; c++) {
+      const i = o + c, d = V[i + N] - V[i], ch = Math.cosh(d / two);
+      const cur = G * sv[i] * (res + (1 - res) / (ch * ch)) * d;
+      Inet[i] += cur; Inet[i + N] -= cur;
+    }
+  }
+  const nz = noise / P.C * Math.sqrt(DT);
+  for (let i = 0; i < NN; i++) {
+    const v = V[i], x = P.z * (v - P.Vth) / P.VT, spol = 0.5 * (1 - Math.tanh(0.5 * x));
+    const Im = gp[i] * kblock[i] * spol * (v - P.Epol) + gd[i] * g[i] * (1 - spol) * (v - P.Edep) + gl[i] * (v - P.El);
+    let I = stimT[i] > 0 ? stim[i] : 0;
+    let dv = DT * (Inet[i] - Im + I) / P.C;
+    if (nz > 0) dv += nz * randn();
+    g[i] += DT * (ginf(v) - g[i]) / P.taug;
+    V[i] = v + dv;
+    if (stimT[i] > 0) stimT[i] -= DT;
+  }
+  tNow += DT;
+}
+// ---------------- targets ----------------
+function shape(fn) { const a = new Uint8Array(NN); for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) a[r * N + c] = fn(r, c) ? 1 : 0; return a; }
+const TARGETS = {
+  "Disk": shape((r, c) => (r - 14.5) ** 2 + (c - 14.5) ** 2 <= 49),
+  "Two heads": shape((r, c) => c < 7 || c > 22),
+  "Ring": shape((r, c) => { const d = Math.hypot(r - 14.5, c - 14.5); return d >= 6 && d <= 11; }),
+  "Spots": shape((r, c) => [[8, 8], [8, 21], [21, 8], [21, 21]].some(([y, x]) => (r - y) ** 2 + (c - x) ** 2 <= 14)),
+  "Face": shape((r, c) => {
+    const d = Math.hypot(r - 14.5, c - 14.5);
+    const eyes = (r - 10) ** 2 + (c - 10) ** 2 <= 5 || (r - 10) ** 2 + (c - 19) ** 2 <= 5;
+    const mouth = d >= 7 && d <= 9.5 && r > 16;
+    return eyes || mouth;
+  }),
+};
+let targetName = "Disk", target = TARGETS[targetName];
+// ---------------- rendering ----------------
+const cv = document.getElementById("tissue"), ctx = cv.getContext("2d");
+const STOPS = [[-55, [14, 61, 126]], [-48.75, [35, 112, 205]], [-41.7, [132, 185, 243]], [-30, [239, 239, 239]],
+               [-21.7, [243, 154, 154]], [-12.5, [236, 70, 71]], [-5, [143, 29, 30]]];
+function color(v) {
+  if (v <= STOPS[0][0]) return STOPS[0][1];
+  for (let k = 1; k < STOPS.length; k++) if (v <= STOPS[k][0]) {
+    const [a, ca] = STOPS[k - 1], [b, cb] = STOPS[k], t = (v - a) / (b - a);
+    return [ca[0] + t * (cb[0] - ca[0]), ca[1] + t * (cb[1] - ca[1]), ca[2] + t * (cb[2] - ca[2])];
+  }
+  return STOPS[STOPS.length - 1][1];
+}
+let showTarget = true, hoverCell = -1;
+function draw() {
+  const W = cv.width, s = W / N, gap = Math.max(1, s * 0.06);
+  ctx.fillStyle = "#fbfaf7"; ctx.fillRect(0, 0, W, W);
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const i = r * N + c, [R, G, B] = color(V[i]);
+    ctx.fillStyle = `rgb(${R | 0},${G | 0},${B | 0})`;
+    ctx.beginPath(); ctx.roundRect(c * s + gap / 2, r * s + gap / 2, s - gap, s - gap, s * 0.18); ctx.fill();
+    if (kblock[i] < 1) { // hatch for blocked K+ channels
+      ctx.strokeStyle = "rgba(25,25,25,0.55)"; ctx.lineWidth = s * 0.07; ctx.beginPath();
+      ctx.moveTo(c * s + s * 0.2, r * s + s * 0.8); ctx.lineTo(c * s + s * 0.8, r * s + s * 0.2); ctx.stroke();
+    }
+    if (stimT[i] > 0) {
+      ctx.strokeStyle = stim[i] > 0 ? "#f2a600" : "#00b894"; ctx.lineWidth = s * 0.14;
+      ctx.beginPath(); ctx.roundRect(c * s + s * 0.12, r * s + s * 0.12, s * 0.76, s * 0.76, s * 0.15); ctx.stroke();
+    }
+  }
+  if (showTarget && target) { // target outline: draw edges between target and non-target cells
+    ctx.strokeStyle = "#191919"; ctx.lineWidth = Math.max(2, s * 0.09); ctx.beginPath();
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const i = r * N + c; if (!target[i]) continue;
+      const x = c * s, y = r * s;
+      if (c === 0 || !target[i - 1]) { ctx.moveTo(x, y); ctx.lineTo(x, y + s); }
+      if (c === N - 1 || !target[i + 1]) { ctx.moveTo(x + s, y); ctx.lineTo(x + s, y + s); }
+      if (r === 0 || !target[i - N]) { ctx.moveTo(x, y); ctx.lineTo(x + s, y); }
+      if (r === N - 1 || !target[i + N]) { ctx.moveTo(x, y + s); ctx.lineTo(x + s, y + s); }
+    }
+    ctx.stroke();
+  }
+  document.getElementById("clock").textContent = `t = ${(tNow / 1000).toFixed(1)} s`;
+  if (hoverCell >= 0) {
+    const i = hoverCell;
+    document.getElementById("hover").textContent =
+      `Cell (${(i / N) | 0}, ${i % N}): ${V[i].toFixed(1)} mV, depolarizing-channel expression ${g[i].toFixed(2)}x${kblock[i] < 1 ? ", K+ channel blocked" : ""}`;
+  }
+}
+// ---------------- interaction ----------------
+let tool = "dep", amp = 60, brush = 1, painting = false, paused = false, speed = 4;
+document.querySelectorAll(".tool").forEach(el => el.addEventListener("click", () => {
+  document.querySelectorAll(".tool").forEach(e => e.classList.remove("on")); el.classList.add("on"); tool = el.dataset.tool;
+}));
+const bind = (id, fmt, fn) => { const el = document.getElementById(id), out = document.getElementById(id + "v");
+  const upd = () => { const v = parseFloat(el.value); out.textContent = fmt(v); fn(v); }; el.addEventListener("input", upd); upd(); return el; };
+bind("amp", v => `${v} pA`, v => amp = v);
+bind("brush", v => v === 0 ? "1 cell" : `${2 * v + 1} x ${2 * v + 1}`, v => brush = v);
+const gjEl = bind("gj", v => `${(P.Ggj * Math.pow(2, v)).toFixed(2)} nS`, v => gjMult = Math.pow(2, v));
+bind("noise", v => `${v}`, v => noise = v);
+bind("speed", v => `${v}x`, v => speed = v);
+document.getElementById("octanol").onclick = () => { gjEl.value = -3; gjEl.dispatchEvent(new Event("input")); };
+document.getElementById("normal").onclick = () => { gjEl.value = 0; gjEl.dispatchEvent(new Event("input")); };
+document.getElementById("reset").onclick = () => { stopController(); setPattern(new Uint8Array(NN)); kblock.fill(1); stimT.fill(0); tNow = 0; };
+document.getElementById("random").onclick = () => {
+  stopController();
+  // smooth random field, thresholded
+  const f = new Float64Array(NN).map(() => randn()), h = new Float64Array(NN);
+  for (let it = 0; it < 6; it++) { for (let i = 0; i < NN; i++) { const r = (i / N) | 0, c = i % N; let s = f[i], n = 1;
+    if (c > 0) { s += f[i - 1]; n++; } if (c < N - 1) { s += f[i + 1]; n++; } if (r > 0) { s += f[i - N]; n++; } if (r < N - 1) { s += f[i + N]; n++; } h[i] = s / n; } f.set(h); }
+  const sorted = Array.from(f).sort((a, b) => a - b), thr = sorted[Math.floor(NN * (0.55 + 0.25 * rand()))];
+  setPattern(f.map(x => x > thr ? 1 : 0)); kblock.fill(1); stimT.fill(0); tNow = 0;
+};
+document.getElementById("pause").onclick = (e) => { paused = !paused; e.target.textContent = paused ? "Resume" : "Pause"; };
+function cellAt(ev) {
+  const rect = cv.getBoundingClientRect(), x = (ev.clientX - rect.left) / rect.width, y = (ev.clientY - rect.top) / rect.height;
+  if (x < 0 || x >= 1 || y < 0 || y >= 1) return -1;
+  return Math.floor(y * N) * N + Math.floor(x * N);
+}
+function applyTool(i) {
+  if (i < 0) return;
+  const r0 = (i / N) | 0, c0 = i % N;
+  for (let r = r0 - brush; r <= r0 + brush; r++) for (let c = c0 - brush; c <= c0 + brush; c++) {
+    if (r < 0 || c < 0 || r >= N || c >= N) continue;
+    const j = r * N + c;
+    if (tool === "dep") { stim[j] = amp; stimT[j] = 3000; }
+    else if (tool === "pol") { stim[j] = -amp; stimT[j] = 3000; }
+    else if (tool === "block") kblock[j] = 0.2;
+    else if (tool === "erase") kblock[j] = 1;
+  }
+}
+cv.addEventListener("pointerdown", e => { painting = true; cv.setPointerCapture(e.pointerId); applyTool(cellAt(e)); });
+cv.addEventListener("pointermove", e => { hoverCell = cellAt(e); if (painting) applyTool(hoverCell); });
+cv.addEventListener("pointerup", () => painting = false);
+cv.addEventListener("pointerleave", () => { hoverCell = -1; });
+// target thumbnails
+const tg = document.getElementById("targets");
+for (const name of Object.keys(TARGETS)) {
+  const b = document.createElement("button"), c = document.createElement("canvas"); c.width = c.height = 60;
+  const x = c.getContext("2d"), t = TARGETS[name];
+  for (let i = 0; i < NN; i++) { x.fillStyle = t[i] ? "#ec4647" : "#2370cd"; x.fillRect((i % N) * 2, ((i / N) | 0) * 2, 2, 2); }
+  b.appendChild(c); b.appendChild(document.createTextNode(name)); if (name === targetName) b.classList.add("on");
+  b.onclick = () => { tg.querySelectorAll("button").forEach(e => e.classList.remove("on")); b.classList.add("on"); targetName = name; target = TARGETS[name]; };
+  tg.appendChild(b);
+}
+// ---------------- closed-loop controller ----------------
+// Policy distilled from the offline evolutionary search: every control period, stimulate a sparse
+// lattice of the wrong cells (one parity of a checkerboard), at most A_CTL pA, for PULSE ms; cells
+// that are still wrong after their pulse are retried, regardless of parity.
+const A_CTL = 60, PULSE = 3000, PERIOD = 6000;
+let ctl = null;
+function stopController() { ctl = null; const b = document.getElementById("run"); b.textContent = "Run controller"; b.classList.remove("running"); }
+function match() { let m = 0; for (let i = 0; i < NN; i++) m += ((V[i] > -30 ? 1 : 0) === target[i]) ? 1 : 0; return m / NN; }
+document.getElementById("run").onclick = () => {
+  if (ctl) { stopController(); return; }
+  ctl = { t0: tNow, next: tNow, used: new Uint8Array(NN), tried: new Uint8Array(NN), parity: 0, nUsed: 0, hist: [], done: false };
+  const b = document.getElementById("run"); b.textContent = "Stop controller"; b.classList.add("running");
+};
+function controllerTick() {
+  if (!ctl) return;
+  if (tNow >= ctl.next) {
+    ctl.next = tNow + PERIOD;
+    const wrong = [];
+    for (let i = 0; i < NN; i++) if (((V[i] > -30 ? 1 : 0) !== target[i])) wrong.push(i);
+    if (wrong.length <= Math.floor(0.01 * NN) || tNow - ctl.t0 > 180000) { ctl.done = true; finish(wrong.length); return; }
+    for (const i of wrong) {
+      const r = (i / N) | 0, c = i % N;
+      if (ctl.tried[i] || ((r + c) % 2) === ctl.parity) {
+        stim[i] = target[i] ? A_CTL : -A_CTL; stimT[i] = PULSE;
+        if (!ctl.used[i]) { ctl.used[i] = 1; ctl.nUsed++; }
+      }
+      ctl.tried[i] = 1;
+    }
+  }
+  if (ctl.hist.length === 0 || tNow - ctl.hist[ctl.hist.length - 1][0] >= 200) ctl.hist.push([tNow, match()]);
+  document.getElementById("sMatch").textContent = `${(100 * match()).toFixed(0)}%`;
+  document.getElementById("sCells").textContent = ctl.nUsed;
+  document.getElementById("sTime").textContent = `${((tNow - ctl.t0) / 1000).toFixed(0)} s`;
+  drawSpark();
+}
+function finish(nWrong) {
+  let nTarget = 0; for (let i = 0; i < NN; i++) nTarget += target[i];
+  document.getElementById("ctlnote").textContent = nWrong <= Math.floor(0.01 * NN)
+    ? `Target reached (${NN - nWrong} of ${NN} cells correct) by stimulating ${ctl.nUsed} cells. The rest switched through their neighbors, and the pattern now holds with no input. Try another target.`
+    : `Stopped after 180 s with ${nWrong} cells still wrong. Some drawn shapes have corners the tissue will not hold.`;
+  stopController();
+}
+const sp = document.getElementById("spark"), sx = sp.getContext("2d");
+function drawSpark() {
+  if (!ctl) return;
+  const W = sp.width, H = sp.height, h = ctl.hist; sx.clearRect(0, 0, W, H);
+  sx.strokeStyle = "#e6e3dc"; sx.lineWidth = 1; sx.beginPath(); sx.moveTo(0, 8); sx.lineTo(W, 8); sx.stroke();
+  sx.fillStyle = "#5f5f5f"; sx.font = "20px sans-serif"; sx.textAlign = "right"; sx.fillText("100% on target", W - 6, 30); sx.textAlign = "left";
+  if (h.length < 2) return;
+  const t0 = h[0][0], t1 = Math.max(h[h.length - 1][0], t0 + 30000);
+  const lo = Math.min(...h.map(x => x[1])) - 0.02;
+  sx.strokeStyle = "#257de0"; sx.lineWidth = 4; sx.beginPath();
+  h.forEach(([t, m], k) => { const x = (t - t0) / (t1 - t0) * W, y = 8 + (1 - (m - lo) / (1 - lo)) * (H - 14); k ? sx.lineTo(x, y) : sx.moveTo(x, y); });
+  sx.stroke();
+}
+// ---------------- loop ----------------
+document.getElementById("random").click();
+// URL options, e.g. index.html#target=Ring&run=1&blank=1 (handy for embedding a self-running demo)
+(function urlOptions() {
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (q.get("embed")) document.body.classList.add("embed");
+  if (q.get("blank")) document.getElementById("reset").click();
+  const t = q.get("target");
+  if (t && TARGETS[t]) [...tg.querySelectorAll("button")].find(b => b.textContent === t).click();
+  if (q.get("run")) document.getElementById("run").click();
+})();
+function frame() {
+  if (!paused) { const n = 12 * speed; for (let k = 0; k < n; k++) { step(); if (ctl && k % 25 === 0) controllerTick(); } controllerTick(); }
+  draw(); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

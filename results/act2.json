@@ -1,0 +1,128 @@
+{
+  "k_block": {
+    "region_cells": 36,
+    "block": "G_pol x 0.2 in a 6x6 region for 10 s, then washout",
+    "region_depolarized_after_60s_washout": 36,
+    "cells_changed_outside_region": 0,
+    "region_depolarized_after_1s_block": 0
+  },
+  "coupling": {
+    "block_x0.05_60s_cells_changed": 0,
+    "increase_x4_60s_cells_changed": 33,
+    "increase_x4_depolarized_fraction_before_after": [
+      0.21,
+      0.24222222222222223
+    ]
+  },
+  "strength_duration": {
+    "durations_ms": [
+      250.0,
+      500.0,
+      1000.0,
+      2000.0,
+      4000.0,
+      8000.0,
+      16000.0
+    ],
+    "threshold_pA_per_cell": {
+      "normal coupling": [
+        null,
+        105.0,
+        20.0,
+        15.0,
+        10.0,
+        10.0,
+        10.0
+      ],
+      "gap junctions blocked during pulse": [
+        null,
+        95.0,
+        15.0,
+        15.0,
+        10.0,
+        10.0,
+        10.0
+      ]
+    },
+    "domain": "4x4 cells, success = >=12/16 depolarized and <=4 stray cells 30 s after pulse"
+  },
+  "pai2018": {
+    "tube_K_expression_multiplier": 2.0,
+    "baseline_tube_mV": -52.50044418616492,
+    "baseline_outside_mV": -8.075406013598094,
+    "published_model_mV": {
+      "tube": -50,
+      "outside": -5,
+      "source": "Pai et al. 2018 BETSE model"
+    },
+    "dose_scan_nS": [
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0,
+      1.1,
+      1.2
+    ],
+    "acute_tube_depolarization_mV": [
+      6.42840930885459,
+      8.515899266941716,
+      10.554430761973073,
+      12.573410099297277,
+      14.605730866510434,
+      16.691074499965936,
+      18.880297687619503,
+      21.239124406804116,
+      23.840731040064064,
+      26.716651693175677
+    ],
+    "fraction_tube_pattern_lost": [
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "dose_matching_measured_15mV_nS": 0.7189066745242483,
+    "nicotine_fraction_lost": 1.0,
+    "nicotine_plus_HCN2_fraction_lost": 0.0,
+    "control_fraction_lost": 0.0,
+    "HCN2_alone_tube_shift_mV": -0.8402363399717956,
+    "HCN2_alone_outside_shift_mV": -1.4560338569300804,
+    "HCN2_alone_outside_fraction_still_depolarized": 1.0,
+    "experiment": {
+      "nicotine_major_brain_defects": "55-60%",
+      "nicotine_plus_HCN2": "~6%",
+      "controls": "6-7%",
+      "nicotine_tube_depolarization_mV": 15,
+      "HCN2_tube_hyperpolarization_mV_measured": 15,
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5843655"
+    }
+  },
+  "durant2017_test": {
+    "fraction_two_headed": {
+      "wound_current_15pA": {
+        "normal": 0.125,
+        "octanol (coupling x0.1)": 0.0
+      },
+      "wound_current_20pA": {
+        "normal": 0.984375,
+        "octanol (coupling x0.1)": 0.34375
+      },
+      "wound_current_30pA": {
+        "normal": 1.0,
+        "octanol (coupling x0.1)": 1.0
+      }
+    },
+    "experiment": "about 25% two-headed after 48 h octanol, ~0% in controls (https://pmc.ncbi.nlm.nih.gov/articles/PMC5443973)",
+    "verdict": "not reproduced: in this model coupling helps the wound depolarization recruit neighbors, so blocking it lowers, not raises, the two-headed fraction"
+  }
+}
